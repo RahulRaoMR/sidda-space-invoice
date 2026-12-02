@@ -1,0 +1,98 @@
+.pp-preview {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  color: #121212;
+}
+.pp-pages { width: 210mm; margin: 0 auto; }
+.pp-sheet {
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  box-sizing: border-box;
+  margin: 0 auto 18px;
+  background: #fff;
+  box-shadow: 0 2px 9px #312a2014, 0 0 0 1px #e5e1dc;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  color: #090909;
+  font-variant-numeric: lining-nums;
+  overflow-wrap: anywhere;
+}
+.pp-cover { position: relative; height: 297mm; overflow: hidden; }
+.pp-cover img { width: 100%; height: 100%; display: block; }
+.pp-cover > div {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.13;
+  text-align: center;
+  overflow: hidden;
+  white-space: pre-line;
+  color: #231f20;
+}
+.pp-cover-title { left: 51.5%; top: 33.4%; width: 42%; height: 3.8%; font-size: 25pt; font-style: italic; }
+.pp-cover-customer { left: 52%; top: 36.9%; width: 43.5%; height: 4.5%; font-size: 14.2pt; }
+.pp-cover-address { left: 28%; top: 43%; width: 70%; height: 4.2%; font-size: 10pt; }
+.pp-cover-project { left: 7%; top: 48.2%; width: 86%; height: 5.9%; color: #939598; font-size: 25pt; font-weight: 700; }
+.pp-body { padding: 28pt 5.5pt 18pt; }
+.pp-business { display: flex; justify-content: space-between; min-height: 94pt; padding: 0 9pt; align-items: flex-start; font-size: 12pt; line-height: 15.8pt; }
+.pp-business img { width: 204pt; height: 52pt; object-fit: contain; margin: 9pt 15pt 0 6pt; }
+.pp-project-title { background: #7c7c7c; text-align: center; color: white; font-size: 16.19pt; line-height: 18pt; padding: 1.6pt 4pt; }
+.pp-meta { display: grid; grid-template-columns: 65.4% 34.6%; font-size: 10.9pt; line-height: 15.3pt; min-height: 76.5pt; }
+.pp-meta > div { padding-left: 9pt; }
+.pp-address { white-space: pre-line; }
+.pp-boq { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; }
+.pp-boq th { background: #7c7c7c; color: white; text-align: center; border-right: 4pt solid white; font-weight: 400; padding: 1pt 0; font-size: 13.8pt; line-height: 16pt; }
+.pp-boq th:last-child { border-right: 0; }
+.pp-boq tr { break-inside: avoid; }
+.pp-boq td { vertical-align: middle; text-align: center; font-size: 10.76pt; border-right: 4pt solid #f4f5f6; border-bottom: 4pt solid #f4f5f6; padding: 4pt 2pt; line-height: 1.2; }
+.pp-boq tbody tr:first-child td { border-top: 4pt solid #f4f5f6; }
+.pp-boq td:last-child { border-right-width: 1pt; }
+.pp-boq td:nth-last-child(-n+2) { text-align: right; }
+.pp-boq .pp-description { padding: 4pt 8pt; text-align: left; }
+.pp-description b { font-size: 11.95pt; line-height: 14.5pt; }
+.pp-description p { margin: 2pt 0; white-space: pre-line; font-size: 10pt; line-height: 13pt; }
+.pp-description h3 { font: italic 600 10.76pt/14pt "Segoe UI", Calibri, sans-serif; margin: 6pt 0 3pt 14pt; }
+.pp-description ol { counter-reset: detail; margin: 0; padding: 0 0 0 9pt; list-style: none; }
+.pp-description li { position: relative; counter-increment: detail; margin: 0; padding: 2.8pt 0; font-size: 7.77pt; line-height: 9.2pt; }
+.pp-description li::before { content: "(" counter(detail, lower-alpha) ")"; position: absolute; width: 15pt; white-space: nowrap; text-align: right; right: calc(100% + 4pt); top: 2.8pt; font-style: italic; }
+.pp-totals { margin: 0; }
+.pp-totals > div { display: grid; grid-template-columns: 67.1% 32.9%; break-inside: avoid; }
+.pp-totals dt { text-align: center; font-weight: 700; font-size: 11.5pt; border-right: 4pt solid #fff; background: #d8d9d9; }
+.pp-totals dd { background: #fde696; text-align: right; font-size: 13pt; margin: 0; }
+.pp-totals :is(dt,dd) { display: flex; align-items: center; min-height: 28.7pt; padding: 4pt; }
+.pp-totals dt { justify-content: center; }
+.pp-totals dd { justify-content: flex-end; }
+.pp-signoff { padding: 10pt 18pt 0 27pt; }
+.pp-signoff p { font-size: 13pt; line-height: 17pt; margin: 0 0 6pt; }
+.pp-signatories { display: grid; grid-template-columns: 42% 28% 30%; }
+.pp-signature { display: flex; flex-direction: column; align-items: center; justify-content: end; min-height: 178pt; color: #808285; font-size: 13.5pt; text-align: center; }
+.pp-signature img { display: block; width: 145pt; height: 145pt; object-fit: contain; }
+.pp-signature span { line-height: 18pt; }
+.pp-contact { color: #696b70; font-size: 12.5pt; line-height: 17.5pt; margin-top: 4pt; }
+.pp-notes { padding: 8pt 27pt 2pt; }
+.pp-notes h3 { font-size: 11pt; margin: 0 0 3pt; }
+.pp-notes p { font-size: 10pt; line-height: 14pt; margin: 0; white-space: pre-line; }
+.pp-probe { position: absolute; top: 0; left: 0; width: 210mm; visibility: hidden; pointer-events: none; z-index: -1; contain: layout style; }
+.pp-probe .pp-sheet {
+  position: relative; margin: 0; min-height: 0; }
+@media screen { .pp-preview { overflow: clip; padding: 1px; } }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html, body, #root { background: white !important; }
+  .sales-shell, .sales-main, .sales-content, .qd, .pp-preview, .pp-pages {
+    display: block !important; width: auto !important; max-width: none !important; height: auto !important;
+    min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important;
+  }
+  .pp-pages { zoom: 1 !important; }
+  .pp-probe, .qd-controls, .qe-error { display: none !important; }
+  .pp-sheet {
+  position: relative; margin: 0; box-shadow: none; min-height: 296.8mm; break-before: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .pp-sheet:first-child { break-before: auto; }
+  .pp-cover { height: 296.9mm; }
+  .pp-signoff { break-inside: avoid; }
+}
+
+.pp-page-number { position: absolute; right: 12pt; bottom: 7pt; color: #a7a9ac; background: white; text-align: right; min-width: 9pt; font-size: 7pt; }
+.pp-closing [hidden] { display: none !important; }
