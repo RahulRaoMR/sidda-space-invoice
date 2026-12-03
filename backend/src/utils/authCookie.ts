@@ -6,6 +6,21 @@ export const AUTH_COOKIE_NAME = env.NODE_ENV === "development" && process.env.SI
   ? "siddaspace_dev_auth"
   : "siddaspace_auth";
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
+export const OWNER_SETUP_COOKIE_NAME = AUTH_COOKIE_NAME + "_owner_setup";
+const ownerSetupCookie = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: env.NODE_ENV === "production",
+  path: "/api/auth/owner-setup",
+} as const;
+
+export function setOwnerSetupCookie(response: Response, token: string, maxAge: number) {
+  response.cookie(OWNER_SETUP_COOKIE_NAME, token, { ...ownerSetupCookie, maxAge });
+}
+
+export function clearOwnerSetupCookie(response: Response) {
+  response.clearCookie(OWNER_SETUP_COOKIE_NAME, ownerSetupCookie);
+}
 
 type TokenPayload = {
   userId: string;

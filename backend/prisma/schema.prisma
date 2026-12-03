@@ -41,13 +41,21 @@ model User {
 
 model LoginEvent {
   id         Int      @id @default(autoincrement())
-  userId     String   @db.Uuid
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String?  @db.Uuid
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   signedInAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([signedInAt, id])
   @@index([userId])
   @@map("login_events")
+}
+
+model WorkspaceAccess {
+  id                  Int       @id @default(1)
+  ownerSetupTokenHash String?
+  ownerSetupExpiresAt DateTime? @db.Timestamptz(3)
+
+  @@map("workspace_access")
 }
 
 model PasswordResetRequest {
@@ -78,8 +86,8 @@ model OrganizationDetails {
 model SalesDocument {
   id        String   @id @default(uuid()) @db.Uuid
   sequence  Int      @unique @default(autoincrement())
-  ownerId   String   @db.Uuid
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId   String?  @db.Uuid
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   kind      String
   status    String
   customerGstin   String @default("")

@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { login, logout, me, ownerSetupStatus, setupOwner, signup, updateProfile } from "../controllers/authController.js";
+import { login, logout, me, ownerSetupStatus, resetWorkspace, setupOwner, signup, updateProfile } from "../controllers/authController.js";
 import { authenticate, requireAdmin } from "../middleware/authenticate.js";
 import { prisma } from "../config/prisma.js";
 import { approveMember, createWorkspaceAccount, issueResetCode, listAccessRequests, removeWorkspaceAccount, requestPasswordReset, resetPassword } from "../services/accountAccessService.js";
@@ -35,12 +35,13 @@ authRouter.post("/login", authLimiter, login);
 authRouter.post("/logout", logout);
 authRouter.get("/me", authenticate, me);
 authRouter.patch("/me", authenticate, updateProfile);
+authRouter.post("/access/reset-users", authenticate, authLimiter, resetWorkspace);
 
 authRouter.get("/login-history", authenticate, requireAdmin, async (request, response) => {
   const before = z.coerce.number().int().min(1).max(2_147_483_647).optional().parse(request.query.before);
   const pageSize = 20;
   const entries = await prisma.loginEvent.findMany({
-    where: { user: workspaceAccount },
+    where: { OR: [{ userId: null }, { user: workspaceAccount }] },
     ...(before === undefined ? {} : { cursor: { id: before }, skip: 1 }),
     orderBy: [{ signedInAt: "desc" }, { id: "desc" }],
     take: pageSize + 1,
@@ -89,7 +90,7 @@ authRouter.get("/access", authenticate, requireAdmin, async (_request, response)
 });
 authRouter.post("/access/accounts", authenticate, requireAdmin, async (request, response) => {
   const details = createWorkspaceAccountSchema.parse(request.body);
-  response.status(201).json(await createWorkspaceAccount(details));
+  response.status(201).json(await createWorkspaceAccount(request.authUser!.id, details));
 });
 authRouter.delete("/access/accounts/:id", authenticate, requireAdmin, async (request, response) => {
   await removeWorkspaceAccount(z.uuid().parse(request.params.id), request.authUser!);

@@ -4,6 +4,7 @@ import { authApi, type AuthUser, type OrganizationDetails } from "../auth/api/au
 import { Icon } from "./Icon";
 import { AccountApprovals } from "./AccountApprovals";
 import { LoginHistory } from "./LoginHistory";
+import { ResetRegisteredUsers } from "./ResetRegisteredUsers";
 import { dateLabel, money, type SalesDocument } from "./model";
 import { organization } from "./organization";
 import { docUrl } from "./Overview";
@@ -207,5 +208,6 @@ export function AccountPage({ user, onUpdate, onLogout, loggingOut, logoutError,
       <LoginHistory/>
     </>}
     <InvoiceHistory {...history}/>
+    {user.isOwner && !user.isInternal && <ResetRegisteredUsers/>}
   </div>;
 }

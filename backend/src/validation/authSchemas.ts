@@ -41,6 +41,11 @@ export const resetPasswordSchema = z.object({
   password,
 });
 
+export const resetWorkspaceSchema = z.object({
+  password: z.string().min(1, "Enter your current password.").max(128),
+  confirmation: z.literal("RESET", "Type RESET to confirm."),
+});
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "Password is required.").max(128),

@@ -32,7 +32,7 @@ export type AccessRequests = {
 export type LoginEvent = {
   id: number;
   signedInAt: string;
-  user: Pick<AuthUser, "fullName" | "email">;
+  user: Pick<AuthUser, "fullName" | "email"> | null;
 };
 
 export type LoginHistoryPage = { events: LoginEvent[]; nextCursor: number | null };
@@ -87,6 +87,8 @@ export const authApi = {
     request<void>("/api/auth/access/signups/" + id + "/approve", { method: "POST" }),
   deleteAccount: (id: string) =>
     request<void>("/api/auth/access/accounts/" + id, { method: "DELETE" }),
+  resetRegisteredUsers: (input: { password: string; confirmation: string }) =>
+    request<void>("/api/auth/access/reset-users", { method: "POST", body: JSON.stringify(input) }),
   issueResetCode: (id: string) =>
     request<{ code: string; expiresAt: string }>("/api/auth/access/resets/" + id + "/issue", { method: "POST" }),
 };

@@ -47,7 +47,7 @@ export function LoginHistory() {
       <table className="sales-table">
         <thead><tr><th scope="col">Account</th><th scope="col">Sign-in time (IST)</th></tr></thead>
         <tbody>{history.events.map(event => <tr key={event.id}>
-          <td><strong>{event.user.fullName}</strong><small>{event.user.email}</small></td>
+          <td><strong>{event.user?.fullName ?? "Deleted account"}</strong>{event.user && <small>{event.user.email}</small>}</td>
           <td><time dateTime={event.signedInAt}>{signInTime.format(new Date(event.signedInAt))}</time></td>
         </tr>)}</tbody>
       </table>

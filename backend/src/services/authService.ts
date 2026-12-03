@@ -5,6 +5,7 @@ import { env } from "../config/env.js";
 import { prisma } from "../config/prisma.js";
 import { HttpError } from "../utils/httpError.js";
 import { isInternalAccount } from "../utils/internalAccount.js";
+import { hashSetupToken, lockWorkspaceAccess } from "./workspaceResetService.js";
 
 export const hashPassword = (password: string) => bcrypt.hash(password, 12);
 
@@ -41,42 +42,60 @@ type AccountCredentials = {
   password: string;
 };
 
-export async function ownerSetupRequired() {
-  const administrator = await prisma.user.findFirst({
+function findWorkspaceAdministrator(db: Prisma.TransactionClient) {
+  return db.user.findFirst({
     where: { OR: [{ isOwner: true }, { role: "ADMIN", approvedAt: { not: null } }] },
     select: { id: true },
   });
-  return !administrator;
 }
 
-export async function registerOwner({ setupKey, password, ...details }: AccountCredentials & { setupKey: string }) {
-  if (!env.OWNER_SETUP_KEY) {
-    throw new HttpError(503, "Owner setup is unavailable. Set the owner setup key on the server.");
-  }
+export async function ownerSetupRequired() {
+  const access = await prisma.workspaceAccess.findUniqueOrThrow({ where: { id: 1 } });
+  return !!access.ownerSetupTokenHash || !(await findWorkspaceAdministrator(prisma));
+}
 
+export async function registerOwner(
+  { setupKey, password, ...details }: AccountCredentials & { setupKey: string },
+  setupToken: unknown,
+) {
   const digest = (key: string) => createHash("sha256").update(key).digest();
-  if (!timingSafeEqual(digest(setupKey), digest(env.OWNER_SETUP_KEY))) {
-    throw new HttpError(403, "Owner setup must be completed from the private local workspace.");
-  }
-  if (!(await ownerSetupRequired())) {
-    throw new HttpError(409, "Owner setup is already complete. Sign in with your account.");
-  }
-
+  const hasSetupKey = !!env.OWNER_SETUP_KEY && timingSafeEqual(digest(setupKey), digest(env.OWNER_SETUP_KEY));
+  const tokenHash = typeof setupToken === "string" && /^[a-f0-9]{64}$/.test(setupToken) ? hashSetupToken(setupToken) : null;
+  const setupUnavailable = () => new HttpError(403, "Complete owner setup in the browser that reset the workspace or through the private local workspace.");
+  if (!hasSetupKey && !tokenHash) throw setupUnavailable();
   const passwordHash = await hashPassword(password);
   const account = {
     ...details, passwordHash, role: "ADMIN" as const, isOwner: true, isActive: true, approvedAt: new Date(),
   };
   const select = { ...publicUserSelect, authVersion: true };
   try {
-    const existing = await prisma.user.findUnique({ where: { email: details.email }, select: { id: true } });
-    const { authVersion, ...profile } = existing
-      ? await prisma.user.update({
-          where: { id: existing.id, role: "MEMBER", isActive: false, approvedAt: null, removedAt: null },
-          data: { ...account, authVersion: { increment: 1 } },
-          select,
-        })
-      : await prisma.user.create({ data: account, select });
-    return { profile: displayProfile(profile), authVersion };
+    return await prisma.$transaction(async tx => {
+      const access = await lockWorkspaceAccess(tx);
+      const validReset = tokenHash !== null && tokenHash === access.ownerSetupTokenHash &&
+        access.ownerSetupExpiresAt !== null && access.ownerSetupExpiresAt > new Date();
+      if (!hasSetupKey && !validReset) throw setupUnavailable();
+      if (!access.ownerSetupTokenHash && await findWorkspaceAdministrator(tx)) {
+        throw new HttpError(409, "Owner setup is already complete. Sign in with your account.");
+      }
+
+      const existing = await tx.user.findUnique({ where: { email: details.email }, select: { id: true } });
+      const { authVersion, ...profile } = existing
+        ? await tx.user.update({
+            where: { id: existing.id, role: "MEMBER", isActive: false, approvedAt: null, removedAt: null },
+            data: { ...account, authVersion: { increment: 1 } },
+            select,
+          })
+        : await tx.user.create({ data: account, select });
+      await tx.salesDocument.updateMany({ where: { ownerId: null }, data: { ownerId: profile.id } });
+      await tx.loginEvent.create({ data: { userId: profile.id }, select: { id: true } });
+      if (access.ownerSetupTokenHash) {
+        await tx.workspaceAccess.update({
+          where: { id: access.id },
+          data: { ownerSetupTokenHash: null, ownerSetupExpiresAt: null },
+        });
+      }
+      return { profile: displayProfile(profile), authVersion };
+    });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002" && !(await ownerSetupRequired())) {
@@ -91,24 +110,24 @@ export async function registerOwner({ setupKey, password, ...details }: AccountC
 }
 
 export async function registerUser(input: AccountCredentials) {
-  const existingUser = await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } });
-
-  if (existingUser) {
-    throw new HttpError(409, "An account with this email already exists.");
-  }
-
   const passwordHash = await hashPassword(input.password);
 
   try {
-    return await prisma.user.create({
-      data: {
-        fullName: input.fullName,
-        email: input.email,
-        mobileNumber: input.mobileNumber,
-        passwordHash,
-        role: "MEMBER",
-      },
-      select: publicUserSelect,
+    return await prisma.$transaction(async tx => {
+      const access = await lockWorkspaceAccess(tx);
+      if (access.ownerSetupTokenHash || !(await findWorkspaceAdministrator(tx))) {
+        throw new HttpError(409, "The workspace owner must finish setup before new accounts can be requested.");
+      }
+      return tx.user.create({
+        data: {
+          fullName: input.fullName,
+          email: input.email,
+          mobileNumber: input.mobileNumber,
+          passwordHash,
+          role: "MEMBER",
+        },
+        select: publicUserSelect,
+      });
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

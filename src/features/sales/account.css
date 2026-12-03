@@ -85,6 +85,8 @@
 .account-requests-column { min-width: 0; }
 .account-approved { grid-column: 1 / -1; }
 .qe-btn.account-delete { color: #a2392b; }
+.account-reset-users .account-profile-body { padding-top: 0; }
+.account-reset-users .account-profile-body > p { max-width: 65ch; margin: 0 0 16px; color: var(--quiet); font-size: 13px; }
 .account-requests-column h3 { margin: 9px 0; font-size: 14px; }
 .account-requests-column p, .account-reset-code p { margin: 8px 0; color: var(--quiet); font-size: 13px; }
 .account-request { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--edge); font-size: 13px; }

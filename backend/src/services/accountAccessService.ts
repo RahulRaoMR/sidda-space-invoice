@@ -4,6 +4,7 @@ import { prisma } from "../config/prisma.js";
 import { HttpError } from "../utils/httpError.js";
 import { workspaceAccount } from "../utils/internalAccount.js";
 import { hashPassword } from "./authService.js";
+import { lockWorkspaceAccess } from "./workspaceResetService.js";
 
 const pendingMember = { role: "MEMBER", isActive: false, approvedAt: null, removedAt: null } as const;
 const approvedAccount = { isActive: true, approvedAt: { not: null }, removedAt: null } as const;
@@ -16,17 +17,25 @@ function generateCode() {
   return { code, expiresAt: new Date(Date.now() + 30 * 60 * 1000) };
 }
 
-export async function createWorkspaceAccount(details: { fullName: string; email: string; mobileNumber: string; role: UserRole }) {
+export async function createWorkspaceAccount(actorId: string, details: { fullName: string; email: string; mobileNumber: string; role: UserRole }) {
   // Only setting a password with the one-time code lets the new account sign in.
   const passwordHash = await hashPassword(randomBytes(32).toString("base64url"));
   const { code, expiresAt } = generateCode();
   try {
-    await prisma.user.create({
-      data: {
-        ...details, passwordHash, isActive: true, approvedAt: new Date(),
-        passwordReset: { create: { tokenHash: resetHash(code), expiresAt } },
-      },
-      select: { id: true },
+    await prisma.$transaction(async tx => {
+      const access = await lockWorkspaceAccess(tx);
+      const actor = await tx.user.findFirst({
+        where: { id: actorId, role: "ADMIN", ...approvedAccount },
+        select: { id: true },
+      });
+      if (access.ownerSetupTokenHash || !actor) throw new HttpError(403, "Administrator access is required.");
+      await tx.user.create({
+        data: {
+          ...details, passwordHash, isActive: true, approvedAt: new Date(),
+          passwordReset: { create: { tokenHash: resetHash(code), expiresAt } },
+        },
+        select: { id: true },
+      });
     });
     return { code, expiresAt };
   } catch (error) {
