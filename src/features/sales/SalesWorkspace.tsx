@@ -125,9 +125,9 @@ export function SalesWorkspace() {
     </Link>
     <nav aria-label="Sales workspace navigation">{navigation.map(n => <Link key={n.path} aria-current={n.path===view ? "page" : undefined} className={n.path === view ? "current" : ""} to={root + (n.path ? "/" + n.path : "")}><Icon name={n.icon}/>{n.label}</Link>)}</nav>
     <div className="account-block">
-    <Link className="account-link" to={root + "/account"} aria-label={"Open account for " + account} aria-current={view === "account" ? "page" : undefined}>
+    <Link className="account-link" to={root + "/account"} aria-label={user?.isInternal ? "Open account" : "Open account for " + account} aria-current={view === "account" ? "page" : undefined}>
       <span className="user-avatar" aria-hidden="true">{initials}</span>
-      <span className="account-name"><strong>{account}</strong><small>Workspace admin</small></span>
+      <span className="account-name"><strong>{account}</strong><small>{user?.isOwner && !user.isInternal ? "Workspace owner" : user?.role === "ADMIN" ? "Workspace admin" : "Workspace member"}</small></span>
     </Link>
     <button type="button" className="logout-action" aria-label="Log out from sidebar" title="Log out" onClick={handleLogout} disabled={loggingOut}><Icon name="logout" size={16}/></button></div>
     {logoutError && !isAccount && <p role="alert">{logoutError}</p>}</aside>

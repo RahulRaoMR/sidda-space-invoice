@@ -21,6 +21,9 @@ if (args[0] === "migrate" && environment.DATABASE_URL) {
     throw new Error("DATABASE_URL and DATABASE_URL_UNPOOLED must be valid PostgreSQL connection URLs.");
   }
   const host = pooled.hostname.replace(/-pooler(?=\.)/i, "");
+  if (!environment.DATABASE_URL_UNPOOLED && pooled.hostname.endsWith(".neon.tech")) {
+    direct.hostname = host;
+  }
   if (direct.hostname !== host || direct.pathname !== pooled.pathname ||
       direct.port !== pooled.port ||
       (direct.searchParams.get("schema") || "public") !== (pooled.searchParams.get("schema") || "public")) {

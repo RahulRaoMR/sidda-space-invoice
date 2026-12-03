@@ -22,8 +22,8 @@
   box-shadow: inset 4px 0 #ffcd18;
 }
 .account-cover img { flex: none; border-radius: 8px; }
-.account-cover h1 { margin: 0; font: 500 clamp(28px, 3vw, 42px)/1.05 Georgia, serif; }
-.account-cover p { margin: 10px 0 0; color: #e1d8c9; line-height: 1.55; font-size: 13px; }
+.account-cover h1 { margin: 0; font: 500 clamp(28px, 3vw, 42px)/1.05 Georgia, serif; overflow-wrap: anywhere; }
+.account-cover p { margin: 10px 0 0; color: #e1d8c9; line-height: 1.55; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 .account-logout {
   flex: none;
   margin-left: auto;
@@ -60,15 +60,40 @@
 .account-details { display: grid; gap: 16px; margin: 0; }
 .account-details div { display: grid; grid-template-columns: minmax(110px, 27%) minmax(0, 1fr); gap: 8px 14px; }
 .account-details dt { font-size: 13px; color: var(--quiet); }
-.account-details dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.account-details dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
 .account-edit { display: grid; gap: 15px; max-width: 490px; }
-.account-edit label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
-.account-edit input { width: 100%; padding: 9px 11px; border: 1px solid var(--edge); border-radius: 6px; background: white; color: var(--graphite); }
+.account-edit :is(label, .account-edit-field) { display: grid; gap: 6px; }
+.account-edit label { font-size: 13px; font-weight: 600; }
+.account-edit :is(input, select, textarea) { width: 100%; padding: 9px 11px; border: 1px solid var(--edge); border-radius: 6px; background: white; color: var(--graphite); }
+.account-edit textarea { font: inherit; font-weight: normal; resize: vertical; }
 .account-edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .account-notice { margin: 16px 0 0; color: #3c6853; font-size: 13px; }
 .account-history { min-width: 0; }
 .account-history p.records-empty { margin: 0; }
+.account-history-more { padding: 12px 20px; border-top: 1px solid var(--edge); }
 .account-history-action { white-space: nowrap; }
+.account-approvals { min-width: 0; }
+.account-approvals-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  padding: 0 20px 20px;
+}
+.account-approvals-body > :is(.qe-error, .account-notice, .account-reset-code) { grid-column: 1 / -1; margin: 0; }
+.account-create { grid-column: 1 / -1; max-width: 490px; padding: 16px; border: 1px solid var(--edge); border-radius: 7px; }
+.account-create h3 { margin: 0; font-size: 15px; }
+.account-requests-column { min-width: 0; }
+.account-approved { grid-column: 1 / -1; }
+.qe-btn.account-delete { color: #a2392b; }
+.account-requests-column h3 { margin: 9px 0; font-size: 14px; }
+.account-requests-column p, .account-reset-code p { margin: 8px 0; color: var(--quiet); font-size: 13px; }
+.account-request { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--edge); font-size: 13px; }
+.account-request > div { min-width: 0; overflow-wrap: anywhere; }
+.account-request span { display: block; margin-top: 3px; color: var(--quiet); }
+.account-reset-code { padding: 13px; border-radius: 7px; background: #fff7db; }
+.account-reset-code label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.account-reset-code input { width: min(100%, 360px); padding: 9px; border: 1px solid var(--edge); border-radius: 6px; font-family: monospace; }
+@media (max-width: 720px) { .account-approvals-body { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 850px) {
   .account-link { margin-left: 0; }
   .account-link .user-avatar { display: grid; }

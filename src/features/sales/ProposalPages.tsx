@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { detailEntries, detailMarker, lineTotal, type LineItem, type SalesDocument } from "./model";
+import { detailEntries, detailMarker, gstBreakdown, lineTotal, type LineItem, type SalesDocument } from "./model";
 import { organization } from "./organization";
 import "./proposal.css";
 
@@ -84,7 +84,8 @@ function Closing({doc,page}: {doc:SalesDocument;page:Page}) {
   return <div className="pp-closing">
     {page.showTotals !== false && <dl className="pp-totals">
       <div><dt>Total Cost (EX GST)</dt><dd>{printNumber(doc.subtotal)}</dd></div>
-      <div><dt>GST {doc.taxRate}%</dt><dd>{printNumber(doc.tax)}</dd></div>
+      {gstBreakdown(doc.taxRate, doc.tax, doc.gstTreatment).map(({ name, rate, amount }) =>
+        <div key={name}><dt>{name} {rate}%</dt><dd>{printNumber(amount)}</dd></div>)}
       <div><dt>Total Cost (INC GST)</dt><dd>{printNumber(doc.total)}</dd></div>
     </dl>}
     {notes && <section className="pp-notes"><h3>Notes &amp; terms</h3><p>{notes}</p></section>}

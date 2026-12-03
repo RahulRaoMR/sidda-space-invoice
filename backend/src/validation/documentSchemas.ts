@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { calculateGstPaise, gstTreatments, type GstTreatment } from "../utils/gst.js";
 import { HttpError } from "../utils/httpError.js";
 
 function decimalField(name: string, max: number, decimals: number) {
@@ -32,6 +33,7 @@ export const quoteSchema = z.object({
   date: z.iso.date(),
   notes: z.string().trim().max(12000).default(""),
   taxRate: decimalField("Tax rate", 100, 2),
+  gstTreatment: z.enum(gstTreatments).nullable().optional(),
   items: z.array(itemSchema).min(1, "Add at least one item.").max(500),
 });
 
@@ -42,15 +44,15 @@ export const statusSchema = z.object({
   status: z.enum(["draft", "sent", "accepted", "unpaid", "paid"]),
 });
 
-export function calculateTotals(items: QuoteItem[], taxRate: number) {
+export function calculateTotals(items: QuoteItem[], taxRate: number, gstTreatment?: GstTreatment | null) {
   let subtotalPaise = 0n;
   for (const item of items) {
     const ratePaise = BigInt(Math.round(item.rate * 100));
     const thousandths = BigInt(Math.round(item.quantity * 1000));
     subtotalPaise += (ratePaise * thousandths + 500n) / 1000n;
   }
-  const basisPoints = BigInt(Math.round(taxRate * 100));
-  const taxPaise = (subtotalPaise * basisPoints + 5000n) / 10000n;
+  const basisPoints = Math.round(taxRate * 100);
+  const taxPaise = calculateGstPaise(subtotalPaise, basisPoints, gstTreatment);
   const totalPaise = subtotalPaise + taxPaise;
   if (totalPaise > 1_000_000_000_000_000n) {
     throw new HttpError(400, "The document total is too large. Check the quantities and rates.");

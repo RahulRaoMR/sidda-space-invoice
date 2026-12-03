@@ -27,7 +27,7 @@
 .qe-line-heading h3 { margin: 0; font-size: .85rem; color: var(--qe-accent); }
 .qe-form-grid, .qe-bottom { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
 .qe label { display: grid; align-content: start; gap: 6px; font-size: .81rem; font-weight: 600; color: #47443e; }
-.qe input, .qe textarea, .qd-state select {
+.qe input, .qe textarea, .qe select, .qd-state select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -41,10 +41,10 @@
   padding: 9px 11px;
   color: var(--qe-ink);
 }
-.qe input { min-height: 40px; }
+.qe :is(input, select) { min-height: 40px; }
 .qe input::placeholder, .qe textarea::placeholder { color: #79766f; }
 .qe textarea { min-height: 40px; resize: vertical; }
-.qe :is(button, input, textarea):focus-visible, .qd :is(button, select):focus-visible { outline: 2px solid #93452e; outline-offset: 2px; }
+.qe :is(button, input, textarea, select):focus-visible, .qd :is(button, select):focus-visible { outline: 2px solid #93452e; outline-offset: 2px; }
 .qe-btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 38px; padding: 8px 14px; border: 1px solid var(--qe-line); border-radius: 7px; background: white; color: var(--qe-ink); cursor: pointer; font: inherit; font-size: .84rem; font-weight: 650; }
 .qe-btn:hover { border-color: #a9998e; background: #faf8f5; }
 .qe-primary { background: var(--qe-accent); border-color: var(--qe-accent); color: white; }
@@ -73,8 +73,8 @@
 .qe-bottom { grid-template-columns: 1.35fr 1fr; }
 .qe-totals > div, .qd-financials dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: .88rem; margin: 10px 0; }
 .qe-totals > div { align-items: center; }
-.qe label.qe-tax { display: flex; align-items: center; font-size: .84rem; font-weight: 400; }
-.qe-tax input { width: 68px; }
+.qe-totals .qe-gst-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; }
+@media (max-width: 480px) { .qe-totals .qe-gst-options { grid-template-columns: minmax(0, 1fr); } }
 .qe-totals .qe-grand, .qd-totals .qd-grand { border-top: 1px solid var(--qe-line); padding-top: 12px; font-weight: 700; font-size: 1.08rem; }
 .qe-actions { justify-content: flex-end; }
 .qe-error { margin: 12px 0; background: #fff1ec; color: #943722; border: 1px solid #e6b7aa; border-radius: 7px; padding: 12px; }

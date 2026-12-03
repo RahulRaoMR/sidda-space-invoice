@@ -1,10 +1,12 @@
+/// <reference types="vite/client" />
 import { FormEvent, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { PasswordField } from "../components/PasswordField";
 import { TextField } from "../components/TextField";
 import { isValidEmail } from "../validation/authValidation";
 import { useAuth } from "../context/AuthContext";
+import { authApi } from "../api/authApi";
 
 type LoginValues = {
   email: string;
@@ -30,13 +32,17 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const successMessage = (location.state as { successMessage?: string } | null)?.successMessage;
+  const loopback = ["127.0.0.1", "localhost"].includes(window.location.hostname);
+  const developerWorkspace = loopback && document.querySelector('meta[name="sidda-local-developer"]')?.getAttribute("content") === "true";
+  const acceptsDeveloperNumber = developerWorkspace || (import.meta.env.DEV && loopback);
+  const isDeveloperNumber = (value: string) => acceptsDeveloperNumber && /^\d{4}$/.test(value.trim());
 
   const validate = (currentValues: LoginValues) => {
     const nextErrors: LoginErrors = {};
 
     if (!currentValues.email.trim()) {
       nextErrors.email = "Email address is required.";
-    } else if (!isValidEmail(currentValues.email)) {
+    } else if (!isValidEmail(currentValues.email) && !isDeveloperNumber(currentValues.email)) {
       nextErrors.email = "Enter a valid email address.";
     }
 
@@ -72,7 +78,14 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      await login(values.email.trim(), values.password, values.remember);
+      const developerNumber = isDeveloperNumber(values.email);
+      const email = values.email.trim();
+      if (developerNumber && !developerWorkspace) {
+        await authApi.loginLocalDeveloper({ email, password: values.password, remember: values.remember });
+        window.location.assign("http://" + window.location.hostname + ":5174/dashboard");
+        return;
+      }
+      await login(email, values.password, values.remember);
       navigate("/dashboard", { replace: true });
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "Unable to log in. Please try again.");
@@ -80,6 +93,8 @@ export function LoginPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (location.hash === "#forgot-password") return <Navigate to="/forgot-password" replace />;
 
   return (
     <AuthLayout>
@@ -95,9 +110,9 @@ export function LoginPage() {
           id="login-email"
           name="email"
           label="Email Address"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
+          type={acceptsDeveloperNumber ? "text" : "email"}
+          inputMode={acceptsDeveloperNumber ? "text" : "email"}
+          autoComplete="username"
           value={values.email}
           error={touched.email ? errors.email : undefined}
           onBlur={() => markTouched("email")}
@@ -124,7 +139,7 @@ export function LoginPage() {
             />
             <span>Remember me</span>
           </label>
-          <a href="#forgot-password">Forgot Password</a>
+          <Link to="/forgot-password">Forgot Password</Link>
         </div>
 
         <button type="submit" className="primary-button" disabled={isSubmitting}>

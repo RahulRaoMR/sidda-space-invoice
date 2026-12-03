@@ -1,3 +1,7 @@
+import { calculateGstPaise, hasSplitGst, type GstTreatment } from "../../../backend/src/utils/gst";
+
+export type { GstTreatment };
+
 export type LineItem = {
   description: string;
   dimensions?: string;
@@ -34,6 +38,7 @@ export type DocumentInput = {
   date: string;
   notes: string;
   taxRate: number;
+  gstTreatment?: GstTreatment | null;
   items: LineItem[];
 };
 export type SalesDocument = DocumentInput & {
@@ -63,11 +68,22 @@ function linePaise(item: Pick<LineItem, "quantity" | "rate">) {
 export function lineTotal(item: Pick<LineItem, "quantity" | "rate">) {
   return Number(linePaise(item)) / 100;
 }
-export function totals(items: LineItem[], taxRate: number) {
+export function totals(items: LineItem[], taxRate: number, gstTreatment?: GstTreatment | null) {
   const subtotalPaise = items.reduce((sum, item) => sum + linePaise(item), 0n);
   const basisPoints = Number.isFinite(taxRate) ? Math.round(Math.min(100, Math.max(0, taxRate)) * 100) : 0;
-  const taxPaise = (subtotalPaise * BigInt(basisPoints) + 5000n) / 10000n;
+  const taxPaise = calculateGstPaise(subtotalPaise, basisPoints, gstTreatment);
   return { subtotal: Number(subtotalPaise) / 100, tax: Number(taxPaise) / 100, total: Number(subtotalPaise + taxPaise) / 100 };
+}
+
+export function gstBreakdown(taxRate: number, tax: number, gstTreatment?: GstTreatment | null) {
+  if (taxRate > 0 && hasSplitGst(gstTreatment)) {
+    const component = { rate: taxRate / 2, amount: tax / 2 };
+    return [
+      { name: "CGST", ...component },
+      { name: gstTreatment === "CGST_UTGST" ? "UTGST" : "SGST", ...component },
+    ];
+  }
+  return [{ name: taxRate > 0 && gstTreatment === "IGST" ? "IGST" : "GST", rate: taxRate, amount: tax }];
 }
 export function dateLabel(date: string) {
   return new Date(date + "T12:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });

@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { detailEntries, detailMarker, lineTotal, money, today, totals, type DocumentInput, type LineItem, type SalesDocument, type Suggestion } from "./model";
+import { detailEntries, detailMarker, gstBreakdown, lineTotal, money, today, totals, type DocumentInput, type GstTreatment, type LineItem, type SalesDocument, type Suggestion } from "./model";
 import "./editor.css";
 
 type Props = {
@@ -17,6 +17,7 @@ type Row = Omit<LineItem, "quantity" | "rate" | "accessories" | "specifications"
   specifications: string[];
 };
 const detailLimit = 4000;
+const gstRatePresets = [0, 0.25, 1, 1.5, 3, 5, 12, 18, 28, 40];
 function detailRows(value?: string) {
   const entries = detailEntries(value);
   return entries.length ? entries : [""];
@@ -119,7 +120,10 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
   const [project, setProject] = useState(initial?.project ?? "");
   const [date, setDate] = useState(initial?.date ?? today());
   const [notes, setNotes] = useState(initial?.notes ?? "");
-  const [taxRate, setTaxRate] = useState(String(initial?.taxRate ?? 18));
+  const initialTaxRate = initial?.taxRate ?? 18;
+  const [taxRateOption, setTaxRateOption] = useState(gstRatePresets.includes(initialTaxRate) ? String(initialTaxRate) : "custom");
+  const [customTaxRate, setCustomTaxRate] = useState(String(initialTaxRate));
+  const [gstTreatment, setGstTreatment] = useState<GstTreatment | "">(initial?.gstTreatment ?? "");
   const [rows, setRows] = useState<Row[]>(() => initial?.items.map((item, key) =>
     ({ ...item, key, quantity: String(item.quantity), rate: String(item.rate),
       accessories: detailRows(item.accessories), specifications: detailRows(item.specifications) })) ?? [emptyRow(0)]);
@@ -130,7 +134,11 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const catalogId = useId();
-  const summary = totals(rows.map(asItem), Number(taxRate));
+  const taxRate = Number(taxRateOption === "custom" ? customTaxRate : taxRateOption);
+  const gstRequired = taxRate > 0;
+  const legacyGst = !!initial && !initial.gstTreatment && initial.taxRate > 0;
+  const selectedTreatment = gstRequired && gstTreatment ? gstTreatment : null;
+  const summary = totals(rows.map(asItem), taxRate, selectedTreatment);
 
   function updateRow(key: number, patch: Partial<Row>) {
     setRows(prev => prev.map(row => row.key === key ? { ...row, ...patch } : row));
@@ -175,7 +183,7 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
       await onSave({
         customer: customer.trim(), customerContact: customerContact.trim(), customerPhone: customerPhone.trim(), customerGstin: customerGstin.trim(),
         reference: reference.trim(), includeStamp, address: address.trim(), project: project.trim(),
-        date, notes: notes.trim(), taxRate: Number(taxRate), items,
+        date, notes: notes.trim(), taxRate, gstTreatment: selectedTreatment, items,
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save the quotation. Please try again.");
@@ -244,8 +252,27 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
       <div className="qe-bottom">
         <section className="qe-card"><h2>Notes &amp; terms</h2><label><span className="qe-sr-only">Customer-facing notes and terms</span><textarea value={notes} rows={5} maxLength={12000} onChange={e => setNotes(e.target.value)} placeholder="Add payment terms, exclusions or delivery details for the customer" /></label></section>
         <section className="qe-card qe-totals"><h2>Quotation total</h2>
+          <div className="qe-gst-options">
+            <label>GST (%)<select aria-label="GST rate in percent" value={taxRateOption} onChange={event => {
+              if (event.target.value === "custom") setCustomTaxRate(String(taxRate));
+              setTaxRateOption(event.target.value);
+            }}>
+              {gstRatePresets.map(rate => <option key={rate} value={rate}>{rate}%{rate === 0 ? " (No GST charged)" : ""}</option>)}
+              <option value="custom">Custom rate</option>
+            </select></label>
+            <label>GST type<select aria-label="GST type" value={selectedTreatment ?? ""} required={gstRequired && !legacyGst}
+              disabled={!gstRequired} onChange={event => setGstTreatment(event.target.value as GstTreatment | "")}>
+              <option value="" disabled={gstRequired && !legacyGst}>{legacyGst && gstRequired ? "GST total only" : gstRequired ? "Select GST type" : "No GST charged"}</option>
+              <option value="CGST_SGST">CGST + SGST (intra-state)</option>
+              <option value="CGST_UTGST">CGST + UTGST (applicable UTs)</option>
+              <option value="IGST">IGST (inter-state / imports)</option>
+            </select></label>
+            {taxRateOption === "custom" && <label>Custom GST (%)<input required type="number" inputMode="decimal"
+              min="0" max="100" step="0.01" value={customTaxRate} onChange={event => setCustomTaxRate(event.target.value)}/></label>}
+          </div>
           <div><span>Subtotal</span><strong>{money(summary.subtotal)}</strong></div>
-          <div><label className="qe-tax">GST (%)<input type="number" aria-label="GST rate in percent" value={taxRate} min="0" max="100" step="0.01" onChange={e => setTaxRate(e.target.value)} /></label><strong>{money(summary.tax)}</strong></div>
+          {gstBreakdown(taxRate, summary.tax, selectedTreatment).map(({ name, rate, amount }) =>
+            <div key={name}><span>{name} {rate}%</span><strong>{money(amount)}</strong></div>)}
           <div className="qe-grand"><span>Total</span><strong>{money(summary.total)}</strong></div>
         </section>
       </div>

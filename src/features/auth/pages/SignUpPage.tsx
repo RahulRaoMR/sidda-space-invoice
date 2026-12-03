@@ -5,6 +5,8 @@ import { PasswordField } from "../components/PasswordField";
 import { TextField } from "../components/TextField";
 import { isValidEmail, isValidMobileNumber } from "../validation/authValidation";
 import { authApi } from "../api/authApi";
+import { useAuth } from "../context/AuthContext";
+import { rememberWorkspaceVisit } from "../workspaceHistory";
 
 type SignUpValues = {
   fullName: string;
@@ -24,13 +26,14 @@ const initialValues: SignUpValues = {
   confirmPassword: "",
 };
 
-export function SignUpPage() {
+export function SignUpPage({ ownerSetup = false }: { ownerSetup?: boolean }) {
   const [values, setValues] = useState<SignUpValues>(initialValues);
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { setupOwner } = useAuth();
 
   const validate = (currentValues: SignUpValues) => {
     const nextErrors: SignUpErrors = {};
@@ -97,12 +100,19 @@ export function SignUpPage() {
 
     setIsSubmitting(true);
     try {
-      const result = await authApi.signup({
+      const details = {
         fullName: values.fullName.trim(),
         email: values.email.trim(),
         mobileNumber: values.mobile,
         password: values.password,
-      });
+      };
+      if (ownerSetup) {
+        await setupOwner(details);
+        navigate("/dashboard", { replace: true });
+        return;
+      }
+      const result = await authApi.signup(details);
+      rememberWorkspaceVisit("account");
       navigate("/login", { replace: true, state: { successMessage: result.message } });
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "Unable to create your account. Please try again.");
@@ -114,8 +124,8 @@ export function SignUpPage() {
   return (
     <AuthLayout>
       <div className="auth-title-block">
-        <h1>Create Account</h1>
-        <p>Set up secure access for Sidda Space business operations.</p>
+        <h1>{ownerSetup ? "Owner Login" : "Create Account"}</h1>
+        <p>{ownerSetup ? "Set up the Sidda Space owner account to open your dashboard." : "The owner or an administrator must approve your account before you can log in."}</p>
       </div>
 
       <form className="auth-form" noValidate onSubmit={handleSubmit}>
@@ -180,7 +190,7 @@ export function SignUpPage() {
         />
 
         <button type="submit" className="primary-button" disabled={isSubmitting}>
-          {isSubmitting ? "Creating account..." : "Create Account"}
+          {isSubmitting ? "Creating account..." : ownerSetup ? "Set Up Owner Account" : "Create Account"}
         </button>
       </form>
 

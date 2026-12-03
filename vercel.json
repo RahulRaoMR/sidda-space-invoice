@@ -13,6 +13,8 @@
     { "source": "/api/:path*", "destination": "/api/handler?siddaPath=:path*" },
     { "source": "/login", "destination": "/index.html" },
     { "source": "/signup", "destination": "/index.html" },
+    { "source": "/owner-setup", "destination": "/index.html" },
+    { "source": "/forgot-password", "destination": "/index.html" },
     { "source": "/dashboard/:path*", "destination": "/index.html" }
   ]
 }

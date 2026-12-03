@@ -11,6 +11,7 @@ dotenv.config({
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required."),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters."),
+  OWNER_SETUP_KEY: z.string().trim().min(32, "OWNER_SETUP_KEY must be at least 32 characters.").max(256).optional(),
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.string().url().default("http://127.0.0.1:5173"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

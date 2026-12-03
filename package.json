@@ -17,6 +17,9 @@
     "prisma:migrate:status": "node backend/scripts/prisma.mjs migrate status",
     "prisma:migrate:dev": "node backend/scripts/prisma.mjs migrate dev",
     "prisma:studio": "node backend/scripts/prisma.mjs studio",
+    "auth:create-admin": "tsx backend/src/commands/accountAdmin.ts create",
+    "auth:make-admin": "tsx backend/src/commands/accountAdmin.ts grant",
+    "auth:reset-admin": "tsx backend/src/commands/accountAdmin.ts reset",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

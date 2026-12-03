@@ -377,3 +377,13 @@ a:hover {
     gap: 10px;
   }
 }
+.auth-link-button {
+  justify-self: center;
+  background: none;
+  border: 0;
+  padding: 4px;
+  color: var(--brand-deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-link-button:hover { text-decoration: underline; }

@@ -2,12 +2,14 @@ import type { Response } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
-export const AUTH_COOKIE_NAME = "siddaspace_auth";
+export const AUTH_COOKIE_NAME = env.NODE_ENV === "development" && process.env.SIDDA_LOCAL_DEVELOPER === "1"
+  ? "siddaspace_dev_auth"
+  : "siddaspace_auth";
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 type TokenPayload = {
   userId: string;
-  role: string;
+  version: number;
 };
 
 export function createAuthToken(payload: TokenPayload, remember: boolean) {
@@ -34,5 +36,5 @@ export function clearAuthCookie(response: Response) {
 }
 
 export function verifyAuthToken(token: string) {
-  return jwt.verify(token, env.JWT_SECRET) as jwt.JwtPayload & TokenPayload;
+  return jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] }) as jwt.JwtPayload & Partial<TokenPayload>;
 }

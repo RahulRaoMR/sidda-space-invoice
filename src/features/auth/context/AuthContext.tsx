@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { authApi, type AuthUser } from "../api/authApi";
+import { authApi, type AccountInput, type AuthUser } from "../api/authApi";
+import { rememberWorkspaceVisit } from "../workspaceHistory";
 
 type AuthContextValue = {
   user: AuthUser | null;
   isLoading: boolean;
   login: (email: string, password: string, remember: boolean) => Promise<void>;
+  setupOwner: (input: AccountInput) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (details: Pick<AuthUser, "fullName" | "mobileNumber">) => Promise<void>;
 };
@@ -17,7 +19,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     authApi.me()
-      .then(({ user: currentUser }) => setUser(currentUser))
+      .then(({ user: currentUser }) => {
+        rememberWorkspaceVisit("account");
+        setUser(currentUser);
+      })
       .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
   }, []);
@@ -27,6 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     login: async (email, password, remember) => {
       const result = await authApi.login({ email, password, remember });
+      rememberWorkspaceVisit("account");
+      setUser(result.user);
+    },
+    setupOwner: async input => {
+      const result = await authApi.setupOwner(input);
+      rememberWorkspaceVisit("account");
       setUser(result.user);
     },
     updateProfile: async details => {

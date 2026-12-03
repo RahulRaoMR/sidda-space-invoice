@@ -1,14 +1,38 @@
 import type { NextFunction, Request, Response } from "express";
-import { authenticateUser, findPublicUser, registerUser, updatePublicUser } from "../services/authService.js";
+import { prisma } from "../config/prisma.js";
+import { authenticateUser, findPublicUser, ownerSetupRequired, registerOwner, registerUser, updatePublicUser } from "../services/authService.js";
 import { clearAuthCookie, createAuthToken, setAuthCookie } from "../utils/authCookie.js";
 import { HttpError } from "../utils/httpError.js";
-import { loginSchema, profileSchema, signupSchema } from "../validation/authSchemas.js";
+import { loginSchema, ownerSetupSchema, profileSchema, signupSchema } from "../validation/authSchemas.js";
+
+async function startSession(response: Response, userId: string, authVersion: number, remember: boolean) {
+  const token = createAuthToken({ userId, version: authVersion }, remember);
+  await prisma.loginEvent.create({ data: { userId }, select: { id: true } });
+  setAuthCookie(response, token, remember);
+}
+
+export async function ownerSetupStatus(_request: Request, response: Response) {
+  response.json({ required: await ownerSetupRequired() });
+}
+
+export async function setupOwner(request: Request, response: Response) {
+  const input = ownerSetupSchema.parse({
+    ...request.body,
+    setupKey: request.get("X-Sidda-Owner-Setup-Key") ?? request.body?.setupKey,
+  });
+  const { profile: user, authVersion } = await registerOwner(input);
+  await startSession(response, user.id, authVersion, true);
+  response.status(201).json({ user });
+}
 
 export async function signup(request: Request, response: Response, next: NextFunction) {
   try {
     const input = signupSchema.parse(request.body);
+    if (await ownerSetupRequired()) {
+      throw new HttpError(409, "The workspace owner must finish setup before new accounts can be requested.");
+    }
     await registerUser(input);
-    response.status(201).json({ message: "Account created successfully." });
+    response.status(201).json({ message: "Account requested. You can log in after the owner or an administrator approves it." });
   } catch (error) {
     next(error);
   }
@@ -17,9 +41,8 @@ export async function signup(request: Request, response: Response, next: NextFun
 export async function login(request: Request, response: Response, next: NextFunction) {
   try {
     const input = loginSchema.parse(request.body);
-    const user = await authenticateUser(input.email, input.password);
-    const token = createAuthToken({ userId: user.id, role: user.role }, input.remember);
-    setAuthCookie(response, token, input.remember);
+    const { profile: user, authVersion } = await authenticateUser(input.email, input.password);
+    await startSession(response, user.id, authVersion, input.remember);
     response.json({ user });
   } catch (error) {
     next(error);
