@@ -5,8 +5,8 @@
   "outputDirectory": "dist",
   "functions": {
     "api/handler.js": {
-      "includeFiles": "{server/dist/**,node_modules/.prisma/client/**}",
-      "excludeFiles": "server/.env*"
+      "includeFiles": "{backend/dist/**,node_modules/.prisma/client/**}",
+      "excludeFiles": "{.env*,backend/.env*}"
     }
   },
   "rewrites": [

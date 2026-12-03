@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
-import { authenticateUser, findPublicUser, registerUser } from "../services/authService.js";
+import { authenticateUser, findPublicUser, registerUser, updatePublicUser } from "../services/authService.js";
 import { clearAuthCookie, createAuthToken, setAuthCookie } from "../utils/authCookie.js";
 import { HttpError } from "../utils/httpError.js";
-import { loginSchema, signupSchema } from "../validation/authSchemas.js";
+import { loginSchema, profileSchema, signupSchema } from "../validation/authSchemas.js";
 
 export async function signup(request: Request, response: Response, next: NextFunction) {
   try {
@@ -42,4 +42,11 @@ export async function me(request: Request, response: Response, next: NextFunctio
   } catch (error) {
     next(error);
   }
+}
+
+export async function updateProfile(request: Request, response: Response) {
+  const details = profileSchema.parse(request.body);
+  const user = await updatePublicUser(request.authUser!.id, details);
+  response.setHeader("Cache-Control", "private, no-store");
+  response.json({ user });
 }

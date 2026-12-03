@@ -32,4 +32,6 @@ export const authApi = {
     request<{ user: AuthUser }>("/api/auth/login", { method: "POST", body: JSON.stringify(input) }),
   logout: () => request<{ message: string }>("/api/auth/logout", { method: "POST" }),
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
+  updateProfile: (input: Pick<AuthUser, "fullName" | "mobileNumber">) =>
+    request<{ user: AuthUser }>("/api/auth/me", { method: "PATCH", body: JSON.stringify(input) }),
 };

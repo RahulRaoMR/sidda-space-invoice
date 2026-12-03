@@ -13,7 +13,7 @@ export default async function handler(request, response) {
   }
 
   try {
-    const { app } = await import("../server/dist/app.js");
+    const { app } = await import("../backend/dist/app.js");
     app(request, response);
   } catch (error) {
     console.error("Unable to start the API:", error instanceof Error ? error.name : "Unknown error");

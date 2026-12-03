@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { lineTotal, type LineItem, type SalesDocument } from "./model";
+import { detailEntries, detailMarker, lineTotal, type LineItem, type SalesDocument } from "./model";
+import { organization } from "./organization";
 import "./proposal.css";
 
 const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -32,9 +33,9 @@ function Letterhead({doc}: { doc: SalesDocument }) {
   const [year,month,day] = doc.date.split("-");
   return <header className="pp-letterhead">
     <div className="pp-business">
-      <div><strong>SIDDA SPACE</strong><br/>Gowru, # 244A, 34th A Cross Rd, 6th Main, 4th Block<br/>
-        Jayanagar, Bengaluru, Karnataka 560011, India<br/>
-        <strong>GST IN&nbsp; - &nbsp; 29CASPB7308A1ZT</strong><br/>www.siddaspace.com<br/>MSME # : UDYAM-KR-03-0356630
+      <div><strong>{organization.name.toUpperCase()}</strong><br/>{organization.address[0]}<br/>
+        {organization.address[1]}<br/>
+        <strong>GST IN&nbsp; - &nbsp; {organization.gstin}</strong><br/>{organization.website}<br/>MSME # : {organization.msme}
       </div>
       <img alt="Sidda Space, Beyond Ideas" src="/assets/proposal/brand-logo.png"/>
     </div>
@@ -49,14 +50,14 @@ function Letterhead({doc}: { doc: SalesDocument }) {
         {invoice && doc.reference && <div>PI No : {doc.reference}</div>}
         {invoice && <div>Payment : {doc.status === "paid" ? "Paid" : "Unpaid"}</div>}
         <div>Date&nbsp; : {day}/{month}/{year}</div>
-        <div>Email : Bizz@siddaspace.com</div><div>Off # : +91 6364309878</div>{doc.customerPhone && <div>POC # : {doc.customerPhone}</div>}
+        <div>Email : {organization.email}</div><div>Off # : {organization.phone}</div>{doc.customerPhone && <div>POC # : {doc.customerPhone}</div>}
       </div>
     </div>
   </header>;
 }
 
 function DetailList({ heading, value }: {heading:string; value?:string}) {
-  const entries = value?.split(/\r?\n/).map(line => line.trim()).filter(Boolean) ?? [];
+  const entries = detailEntries(value);
   if (!entries.length) return null;
   return <><h3>{heading}</h3><ol>{entries.map((entry,index) => <li key={index}>{entry}</li>)}</ol></>;
 }
@@ -136,8 +137,11 @@ function paginate(probe: HTMLDivElement, room: number, doc: SalesDocument): Page
     // For an exceptionally long item, measure plain-text continuations at
     // the same width as the printed description. Charge the item only once.
     const item = doc.items[index];
-    const listText = (heading:string,value?:string) => value && heading + "\n" + value;
-    let text = [item.description,listText("Dimensions",item.dimensions),listText("Accessories",item.accessories),
+    const listText = (heading: string, value?: string) => {
+      const entries = detailEntries(value);
+      return entries.length ? [heading, ...entries.map((entry, i) => detailMarker(i) + " " + entry)].join("\n") : "";
+    };
+    let text = [item.description,item.dimensions && "Dimensions\n" + item.dimensions,listText("Accessories",item.accessories),
       listText("Specifications & Brands",item.specifications)].filter(Boolean).join("\n\n");
     const sample = row.cloneNode(true) as HTMLTableRowElement;
     const paragraph = document.createElement("p");

@@ -9,6 +9,19 @@ export type LineItem = {
   rate: number;
 };
 export type Suggestion = Omit<LineItem, "quantity">;
+
+export function detailEntries(text = "") {
+  return text.split(/\r?\n/).map(entry => entry.trim()).filter(Boolean);
+}
+
+export function detailMarker(index: number) {
+  let label = "";
+  for (let position = index + 1; position > 0; position = Math.floor((position - 1) / 26)) {
+    label = String.fromCharCode(97 + (position - 1) % 26) + label;
+  }
+  return "(" + label + ")";
+}
+
 export type DocumentInput = {
   customer: string;
   customerContact?: string;

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type SalesDocument } from "./model";
 import "./editor.css";
 import { ProposalPages } from "./ProposalPages";
+import { EmailDocument } from "./EmailDocument";
 
 type Props = {
   doc: SalesDocument;
@@ -45,6 +46,7 @@ export function DocumentDetail({ doc, related, onBack, onEdit, onConvert, onStat
         }}>{statuses.map(status => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}</select></label>}
         {editable && <button type="button" className="qe-btn" disabled={busy} onClick={onEdit}>Edit quotation</button>}
         {editable && <button type="button" className="qe-btn" disabled={busy} onClick={() => void run(onConvert)}>Convert to invoice</button>}
+        <EmailDocument key={doc.id} doc={doc} onPrint={printDocument}/>
         <button type="button" className="qe-btn qe-primary" onClick={printDocument}>Print / Save PDF</button>
       </div>
     </div>

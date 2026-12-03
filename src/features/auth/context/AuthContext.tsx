@@ -6,6 +6,7 @@ type AuthContextValue = {
   isLoading: boolean;
   login: (email: string, password: string, remember: boolean) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (details: Pick<AuthUser, "fullName" | "mobileNumber">) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -27,6 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login: async (email, password, remember) => {
       const result = await authApi.login({ email, password, remember });
       setUser(result.user);
+    },
+    updateProfile: async details => {
+      const result = await authApi.updateProfile(details);
+      setUser(current => current?.id === result.user.id ? result.user : current);
     },
     logout: async () => {
       await authApi.logout();

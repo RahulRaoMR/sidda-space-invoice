@@ -1,7 +1,12 @@
+import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { z } from "zod";
 
-dotenv.config({ path: new URL("../../.env", import.meta.url) });
+dotenv.config({
+  path: ["../../../.env.local", "../../../.env", "../../.env"]
+    .map(path => fileURLToPath(new URL(path, import.meta.url))),
+  quiet: true,
+});
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required."),

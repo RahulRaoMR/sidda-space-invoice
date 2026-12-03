@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type FormEvent } from "react";
-import { lineTotal, money, today, totals, type DocumentInput, type LineItem, type SalesDocument, type Suggestion } from "./model";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { detailEntries, detailMarker, lineTotal, money, today, totals, type DocumentInput, type LineItem, type SalesDocument, type Suggestion } from "./model";
 import "./editor.css";
 
 type Props = {
@@ -9,12 +9,89 @@ type Props = {
   onCancel: () => void;
 };
 
-type Row = Omit<LineItem, "quantity" | "rate"> & { key: number; quantity: string; rate: string };
-const emptyRow = (key: number): Row => ({ key, description: "", section: "", quantity: "1", unit: "Nos", rate: "" });
+type Row = Omit<LineItem, "quantity" | "rate" | "accessories" | "specifications"> & {
+  key: number;
+  quantity: string;
+  rate: string;
+  accessories: string[];
+  specifications: string[];
+};
+const detailLimit = 4000;
+function detailRows(value?: string) {
+  const entries = detailEntries(value);
+  return entries.length ? entries : [""];
+}
+const detailText = (entries: string[]) => entries.map(entry => entry.trim()).filter(Boolean).join("\n");
+const emptyRow = (key: number): Row => ({
+  key, description: "", section: "", quantity: "1", unit: "Nos", rate: "", accessories: [""], specifications: [""],
+});
 const asItem = ({ description, dimensions, accessories, specifications, section, quantity, unit, rate }: Row): LineItem => ({
-  dimensions: dimensions?.trim(), accessories: accessories?.trim(), specifications: specifications?.trim(),
+  dimensions: dimensions?.trim(), accessories: detailText(accessories), specifications: detailText(specifications),
   description: description.trim(), section: section.trim(), quantity: Number(quantity), unit: unit.trim(), rate: Number(rate),
 });
+
+function LetteredRows({ heading, name, entries, onChange }: {
+  heading: string;
+  name: string;
+  entries: string[];
+  onChange: (entries: string[]) => void;
+}) {
+  const fields = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const nextFocus = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (nextFocus.current !== null) {
+      fields.current[nextFocus.current]?.focus();
+      nextFocus.current = null;
+    }
+  }, [entries]);
+
+  function addRow(index: number) {
+    if (entries[index] === "") {
+      fields.current[index]?.focus();
+      return;
+    }
+    nextFocus.current = index + 1;
+    onChange([...entries.slice(0, index + 1), "", ...entries.slice(index + 1)]);
+  }
+
+  function removeRow(index: number) {
+    nextFocus.current = Math.min(index, Math.max(0, entries.length - 2));
+    onChange(entries.length === 1 ? [""] : entries.filter((_, entryIndex) => entryIndex !== index));
+  }
+
+  return <fieldset className="qe-lettered-list">
+    <legend>{heading}</legend>
+    {entries.map((entry, index) => {
+      const marker = detailMarker(index);
+      return <div className="qe-lettered-row" key={index}>
+        <span className="qe-lettered-marker" aria-hidden="true">{marker}</span>
+        <textarea
+          ref={element => { fields.current[index] = element; }}
+          aria-label={name + " " + marker}
+          value={entry}
+          rows={1}
+          maxLength={detailLimit}
+          placeholder={"Enter " + name.toLowerCase()}
+          onChange={event => {
+            const lines = event.target.value.split(/\r?\n/);
+            if (lines.length > 1) nextFocus.current = index + lines.length - 1;
+            onChange([...entries.slice(0, index), ...lines, ...entries.slice(index + 1)]);
+          }}
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (fields.current[index + 1]) fields.current[index + 1]?.focus();
+            else if (entry.trim()) addRow(index);
+          }}
+        />
+        <button type="button" className="qe-remove" aria-label={"Remove " + name.toLowerCase() + " " + marker}
+          disabled={entries.length === 1 && !entry} onClick={() => removeRow(index)}>Remove</button>
+      </div>;
+    })}
+    <button type="button" className="qe-btn qe-add-detail" onClick={() => addRow(entries.length - 1)}>+ Add {name.toLowerCase()}</button>
+  </fieldset>;
+}
 
 function SuggestionList({ suggestions, onSelect }: { suggestions: Suggestion[]; onSelect: (item: Suggestion) => void }) {
   if (!suggestions.length) return <p className="qe-no-results">No matching items. You can enter the description manually.</p>;
@@ -44,7 +121,8 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [taxRate, setTaxRate] = useState(String(initial?.taxRate ?? 18));
   const [rows, setRows] = useState<Row[]>(() => initial?.items.map((item, key) =>
-    ({ ...item, key, quantity: String(item.quantity), rate: String(item.rate) })) ?? [emptyRow(0)]);
+    ({ ...item, key, quantity: String(item.quantity), rate: String(item.rate),
+      accessories: detailRows(item.accessories), specifications: detailRows(item.specifications) })) ?? [emptyRow(0)]);
   const nextKey = useRef(rows.length);
   const [showCatalog, setShowCatalog] = useState(false);
   const [query, setQuery] = useState("");
@@ -61,8 +139,8 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
     updateRow(key, {
       description: item.description,
       dimensions: item.dimensions ?? "",
-      accessories: item.accessories ?? "",
-      specifications: item.specifications ?? "",
+      accessories: detailRows(item.accessories),
+      specifications: detailRows(item.specifications),
       section: item.section,
       unit: item.unit,
       rate: String(item.rate),
@@ -70,9 +148,11 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
     setActiveRow(null);
   }
   function addCatalogItem(item: Suggestion) {
-    const blank = rows.find(row => !row.description.trim() && !row.rate && !row.section.trim());
+    const blank = rows.find(row => !row.description.trim() && !row.rate && !row.section.trim() &&
+      !row.dimensions?.trim() && !detailText(row.accessories) && !detailText(row.specifications));
     if (blank) chooseItem(item, blank.key);
-    else setRows([...rows, { ...item, key: nextKey.current++, rate: String(item.rate), quantity: "1" }]);
+    else setRows([...rows, { ...item, key: nextKey.current++, rate: String(item.rate), quantity: "1",
+      accessories: detailRows(item.accessories), specifications: detailRows(item.specifications) }]);
     setShowCatalog(false);
     setQuery("");
   }
@@ -84,6 +164,12 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
     const items = rows.map(asItem);
     const invalid = items.findIndex(item => !item.description || !item.unit);
     if (invalid !== -1) { setError("Enter a description and unit for item " + (invalid + 1) + "."); return; }
+    const longDetails = items.findIndex(item => (item.accessories?.length ?? 0) > detailLimit ||
+      (item.specifications?.length ?? 0) > detailLimit);
+    if (longDetails !== -1) {
+      setError("Keep accessories and specifications to 4,000 characters per section for item " + (longDetails + 1) + ".");
+      return;
+    }
     setSaving(true);
     try {
       await onSave({
@@ -134,12 +220,14 @@ export function Editor({ initial, suggestions, onSave, onCancel }: Props) {
               <label>Description<textarea aria-label="Description" required maxLength={4000} value={row.description} rows={2} placeholder="Describe the work or type to find an item" onChange={e => { updateRow(row.key, { description: e.target.value }); setActiveRow(row.key); }} /></label>
               {found.length > 0 && <div className="qe-inline-results"><SuggestionList suggestions={found} onSelect={item => chooseItem(item, row.key)} /></div>}
             </div>
-            <details className="qe-specs">
-              <summary>Dimensions, accessories &amp; specifications{(row.dimensions || row.accessories || row.specifications) && <span> · Added</span>}</summary>
-              <div className="qe-form-grid">
-                <label className="qe-dimensions">Dimensions<input value={row.dimensions ?? ""} maxLength={500} onChange={e => updateRow(row.key, { dimensions: e.target.value })} placeholder="Length × height × depth, with units" /></label>
-                <label>Accessories<textarea rows={3} value={row.accessories ?? ""} maxLength={4000} onChange={e => updateRow(row.key, { accessories: e.target.value })} placeholder="One accessory per line" /></label>
-                <label>Specifications &amp; brands<textarea rows={3} value={row.specifications ?? ""} maxLength={4000} onChange={e => updateRow(row.key, { specifications: e.target.value })} placeholder="One specification per line" /></label>
+            <details className="qe-specs" open>
+              <summary>Dimensions, accessories &amp; specifications</summary>
+              <div className="qe-spec-fields">
+                <label>Dimensions<input value={row.dimensions ?? ""} maxLength={500} onChange={e => updateRow(row.key, { dimensions: e.target.value })} placeholder="Length × height × depth, with units" /></label>
+                <LetteredRows heading="Accessories" name="Accessory" entries={row.accessories}
+                  onChange={accessories => updateRow(row.key, { accessories })}/>
+                <LetteredRows heading="Specifications & Brands" name="Specification" entries={row.specifications}
+                  onChange={specifications => updateRow(row.key, { specifications })}/>
               </div>
             </details>
             <div className="qe-measures">

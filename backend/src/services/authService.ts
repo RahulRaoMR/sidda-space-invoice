@@ -70,3 +70,18 @@ export async function findPublicUser(userId: string): Promise<PublicUser | null>
     select: publicUserSelect,
   });
 }
+
+export async function updatePublicUser(userId: string, details: { fullName: string; mobileNumber: string }) {
+  try {
+    return await prisma.user.update({
+      where: { id: userId, isActive: true },
+      data: { fullName: details.fullName, mobileNumber: details.mobileNumber },
+      select: publicUserSelect,
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new HttpError(401, "Authentication required.");
+    }
+    throw error;
+  }
+}

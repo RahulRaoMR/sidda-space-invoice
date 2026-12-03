@@ -4,6 +4,7 @@ import { useAuth } from "../auth/context/AuthContext";
 import { catalog } from "./catalog";
 import { Editor } from "./Editor";
 import { DocumentDetail } from "./DocumentDetail";
+import { AccountPage } from "./AccountPage";
 import { Icon } from "./Icon";
 import { Overview, Records, NewQuote, docUrl, root } from "./Overview";
 import { documentRequest, money, type DocumentInput, type SalesDocument, type Suggestion } from "./model";
@@ -40,13 +41,14 @@ function Library({items}: {items: Suggestion[]}) {
 }
 
 export function SalesWorkspace() {
-  const {user, logout} = useAuth();
+  const {user, logout, updateProfile} = useAuth();
   const navigate = useNavigate();
   const [view = "", id, action] = (useParams()["*"] || "").split("/");
   const [docs, setDocs] = useState<SalesDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState("");
   const [reload, setReload] = useState(0);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   useEffect(() => {
     let current = true;
@@ -85,11 +87,28 @@ export function SalesWorkspace() {
     const {document} = await documentRequest<{document:SalesDocument}>("/" + selected.id + "/status","PATCH",{status:next});
     merge(document);
   }
-  const active = navigation.find(n => n.path === view);
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch {
+      setLogoutError("Could not log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+  const isAccount = view === "account" && !id;
+  const activeLabel = view === "account" ? "Account" : navigation.find(n => n.path === view)?.label || "Documents";
   const account = user?.fullName || "Account";
   const initials = account.split(/\s+/).slice(0,2).map(s => s.charAt(0)).join("").toUpperCase();
   let content;
-  if (loading) content = <p role="status">Loading your workspace…</p>;
+  if (isAccount && user) content = <AccountPage user={user} documents={docs} loadingHistory={loading}
+    historyError={failure} onRetryHistory={() => setReload(n => n + 1)} onUpdate={updateProfile}
+    onLogout={handleLogout} loggingOut={loggingOut} logoutError={logoutError}/>;
+  else if (loading) content = <p role="status">Loading your workspace…</p>;
   else if (failure) content = <div role="alert" className="sales-panel workspace-error">{failure} <button type="button" onClick={() => setReload(n => n+1)}>Retry</button></div>;
   else if (!view) content = <Overview docs={docs}/>;
   else if (view === "library") content = <Library items={suggestions}/>;
@@ -105,9 +124,13 @@ export function SalesWorkspace() {
       <img className="studio-wordmark" src="/assets/sidda-space-wordmark.png" alt="Sidda Space, Beyond Ideas"/>
     </Link>
     <nav aria-label="Sales workspace navigation">{navigation.map(n => <Link key={n.path} aria-current={n.path===view ? "page" : undefined} className={n.path === view ? "current" : ""} to={root + (n.path ? "/" + n.path : "")}><Icon name={n.icon}/>{n.label}</Link>)}</nav>
-    <div className="account-block"><div className="user-avatar">{initials}</div><div className="account-name"><strong>{account}</strong><small>Workspace admin</small></div>
-    <button className="logout-action" aria-label="Log out" title="Log out" onClick={async() => {try {await logout(); navigate("/login",{replace:true});} catch {setLogoutError("Could not log out. Please try again.");}}}><Icon name="logout" size={16}/></button></div>
-    {logoutError && <p role="alert">{logoutError}</p>}</aside>
-    <div className="sales-main"><header className="sales-topbar"><div><Icon name="brief" size={16}/><span>Workspace</span><span className="crumb-separator">/</span><strong>{active?.label || "Documents"}</strong></div><span className="workspace-date"><Icon name="date" size={15}/>{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span></header>
+    <div className="account-block">
+    <Link className="account-link" to={root + "/account"} aria-label={"Open account for " + account} aria-current={view === "account" ? "page" : undefined}>
+      <span className="user-avatar" aria-hidden="true">{initials}</span>
+      <span className="account-name"><strong>{account}</strong><small>Workspace admin</small></span>
+    </Link>
+    <button type="button" className="logout-action" aria-label="Log out from sidebar" title="Log out" onClick={handleLogout} disabled={loggingOut}><Icon name="logout" size={16}/></button></div>
+    {logoutError && !isAccount && <p role="alert">{logoutError}</p>}</aside>
+    <div className="sales-main"><header className="sales-topbar"><div><Icon name="brief" size={16}/><span>Workspace</span><span className="crumb-separator">/</span><strong>{activeLabel}</strong></div><span className="workspace-date"><Icon name="date" size={15}/>{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span></header>
     <main className="sales-content">{content}</main></div></div>;
 }

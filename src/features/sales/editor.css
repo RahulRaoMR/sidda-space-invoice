@@ -83,6 +83,47 @@
 .qd { max-width: 1150px; margin: 0 auto; }
 .qd-controls { margin: 0 auto 18px; }
 .qd-buttons { gap: 8px; }
+.qd-email-dialog {
+  width: min(450px, calc(100% - 28px));
+  padding: clamp(16px, 4vw, 25px);
+  border: 1px solid var(--qe-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--qe-ink);
+  box-shadow: 0 20px 64px #27241f38;
+}
+.qd-email-dialog::backdrop { background: #25221e66; }
+.qd-email-dialog form { display: grid; gap: 15px; }
+.qd-email-dialog h2 { margin: 0; font-size: 1.2rem; }
+.qd-email-dialog label { display: grid; gap: 6px; font-size: .85rem; font-weight: 600; }
+.qd-email-dialog :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #cbc6be;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--qe-ink);
+  font: inherit;
+  font-weight: 400;
+}
+.qd-email-dialog p { margin: 0; color: var(--qe-muted); font-size: .85rem; line-height: 1.45; }
+.qd-pdf-share {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--qe-line);
+  border-radius: 8px;
+  background: #faf8f5;
+  overflow-wrap: anywhere;
+}
+.qd-pdf-share label { width: 100%; min-width: 0; }
+.qd-pdf-share input[type="file"] { font-size: .85rem; }
+.qd-pdf-share .qd-share-error { color: #943722; }
+.qd-email-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .qd-state { display: flex; align-items: center; gap: 7px; color: var(--qe-muted); font-size: .8rem; }
 .qd-state select { padding: 7px; min-height: 38px; width: auto; }
 .qd-paper { padding: clamp(20px, 4.5vw, 62px); border-top: 4px solid var(--qe-accent); }
@@ -158,8 +199,25 @@
 
 .qe-specs { margin: 12px 0 18px; }
 .qe-specs summary { width: fit-content; cursor: pointer; color: #405b4e; font-size: .86rem; font-weight: 600; }
-.qe-specs summary span { font-weight: 400; }
-.qe-specs[open] .qe-form-grid { margin-top: 14px; }
-.qe-dimensions { grid-column: 1 / -1; }
+.qe-spec-fields { display: grid; gap: 16px; margin-top: 14px; }
+.qe-lettered-list {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--qe-line);
+}
+.qe-lettered-list legend { padding: 0 8px 0 0; font-size: .9rem; font-weight: 650; font-style: italic; }
+.qe-lettered-row {
+  display: grid;
+  grid-template-columns: minmax(28px, max-content) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.qe-lettered-marker { padding-top: 10px; color: var(--qe-muted); font-size: .85rem; font-style: italic; }
+.qe-lettered-row textarea { field-sizing: content; }
+.qe-lettered-row .qe-remove { min-height: 40px; }
+.qe-add-detail { margin-left: 36px; min-height: 32px; padding: 5px 10px; }
 .qe label.qe-stamp-option { display: flex; flex-direction: row; align-items: center; gap: 9px; cursor: pointer; }
 .qe .qe-stamp-option input { width: 17px; height: 17px; min-height: 0; accent-color: #315447; }
