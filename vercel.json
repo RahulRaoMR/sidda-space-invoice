@@ -4,12 +4,13 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/**/*.js": {
-      "includeFiles": "node_modules/.prisma/client/*",
+    "api/handler.js": {
+      "includeFiles": "{server/dist/**,node_modules/.prisma/client/**}",
       "excludeFiles": "server/.env*"
     }
   },
   "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/handler?siddaPath=:path*" },
     { "source": "/login", "destination": "/index.html" },
     { "source": "/signup", "destination": "/index.html" },
     { "source": "/dashboard/:path*", "destination": "/index.html" }
